@@ -2,9 +2,9 @@ name: PHP Syntax & Basic Test
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, security-review ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ main, master, security-review ]
 
 jobs:
   ci:
@@ -33,4 +33,3 @@ jobs:
             php -r "echo 'CI PHP runtime OK\n';"
           fi
 
-          
