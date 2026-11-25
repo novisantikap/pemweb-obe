@@ -1,0 +1,36 @@
+name: PHP Syntax & Basic Test
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: composer
+
+      - name: PHP Syntax Check (php -l)
+        run: |
+          find . -maxdepth 4 -not -path '*/vendor/*' -not -path '*/.git/*' -name '*.php' -exec php -l {} +
+
+      - name: Run basic test
+        run: |
+          if [ -f vendor/bin/phpunit ]; then
+            vendor/bin/phpunit
+          else
+            echo "Running basic smoke check..."
+            php -r "echo 'CI PHP runtime OK\n';"
+          fi
+
+          
