@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menu dan stok - Bakpao Suka-Suka</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Young+Serif&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="menu">
+<div id="site-header"></div>
+<main id="main" class="wrap">
+<h1>Menu dan stok</h1>
+<p class="hint">Jumlah di sini mengikuti data stok terbaru dari admin.</p>
+<div class="tools">
+<input type="search" id="cari" placeholder="Cari nama bakpao" aria-label="Cari nama bakpao">
+<span id="kategori" role="group" aria-label="Filter kategori"></span>
+<label><input type="checkbox" id="hanya-ada"> Hanya yang masih ada</label>
+</div>
+<p id="status" class="pesan-status" aria-live="polite"></p>
+<button type="button" id="ulang" class="btn alt" hidden>Muat ulang</button>
+<section id="daftar" class="grid"></section>
+</main>
+<div id="site-footer"></div>
+<script type="module" src="js/pages/menu.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+Options -Indexes
+<FilesMatch "^\.(env|git)">
+  Require all denied
+</FilesMatch>
+RedirectMatch 404 (^|/)(vendor|config|src|storage|database)(/|$)

@@ -25,20 +25,22 @@ console.log("Statistik Ringkasan Stok (Utils):", ringkasStok(stokBakpao));
 const daftar = document.querySelector('#daftar-alat');
 const tombolFilter = document.querySelectorAll('[data-filter]');
 
-// Fungsi renderItems menggunakan createElement
 function renderItems(items) {
     if (!daftar) return;
-    daftar.replaceChildren(); // Membersihkan container
+    daftar.replaceChildren();
 
     for (const item of items) {
         const article = document.createElement('article');
         article.className = 'card';
 
-        // Gambar Produk (.png)
         const img = document.createElement('img');
         img.src = item.gambar;
         img.alt = item.nama;
         img.className = 'card-img';
+        img.width = 320;
+        img.height = 200;
+        img.loading = 'lazy';
+        img.decoding = 'async';
         img.onerror = function() { this.style.display = 'none'; };
 
         const cardBody = document.createElement('div');
@@ -58,22 +60,29 @@ function renderItems(items) {
             badge.textContent += ' (Hampir Habis)';
         }
 
-        // Tombol Detail pada setiap kartu
         const btnDetail = document.createElement('button');
         btnDetail.textContent = 'Lihat Detail';
         btnDetail.className = 'btn-detail';
         btnDetail.dataset.id = item.id;
         btnDetail.style.cssText = 'display: block; margin-top: 0.75rem; padding: 0.4rem 0.8rem; background-color: #f59e0b; color: white; border: none; border-radius: 0.375rem; cursor: pointer; font-weight: 600; width: 100%;';
 
-        // Container Detail Tersembunyi (Muncul di bawah kartu saat diklik)
         const detailContainer = document.createElement('div');
-        detailContainer.className = 'detail-container';
-        detailContainer.style.cssText = 'display: none; margin-top: 0.75rem; padding: 0.75rem; background: rgba(0,0,0,0.03); border-radius: 0.375rem; font-size: 0.9rem; border-left: 3px solid #f59e0b;';
-        detailContainer.innerHTML = `
-            <p><strong>Kategori:</strong> ${item.kategori}</p>
-            <p><strong>Lokasi Outlet:</strong> ${item.lokasi}</p>
-            <p><strong>Status Stok:</strong> ${item.kondisi}</p>
-        `;
+detailContainer.className = 'detail-container';
+detailContainer.style.cssText = 'display: none; margin-top: 0.75rem; padding: 0.75rem; background: #fafafa; border-radius: 6px;';
+
+const detailRows = [
+  ['Kategori: ', item.kategori],
+  ['Lokasi Outlet: ', item.lokasi],
+  ['Status Stok: ', item.kondisi],
+];
+
+detailRows.forEach(([label, value]) => {
+  const p = document.createElement('p');
+  const strong = document.createElement('strong');
+  strong.textContent = label;
+  p.append(strong, document.createTextNode(String(value ?? '')));
+  detailContainer.appendChild(p);
+});
 
         cardBody.append(title, price, badge, btnDetail, detailContainer);
         article.append(img, cardBody);
@@ -81,22 +90,16 @@ function renderItems(items) {
     }
 }
 
-// Event Listener untuk Tombol Filter
 tombolFilter.forEach(button => {
     button.addEventListener('click', () => {
         const filter = button.dataset.filter;
         const hasil = filter === 'Semua'
             ? stokBakpao
             : stokBakpao.filter(item => item.kondisi === filter);
-        
         renderItems(hasil);
     });
 });
 
-
-// ==========================================
-// LATIHAN 1: PENCARIAN BERDASARKAN NAMA (EVENT INPUT)
-// ==========================================
 const searchInput = document.querySelector('#search-input');
 if (searchInput) {
     searchInput.addEventListener('input', (e) => {
@@ -108,10 +111,6 @@ if (searchInput) {
     });
 }
 
-
-// ==========================================
-// LATIHAN 2: EVENT DELEGATION UNTUK TOMBOL DETAIL (TOGGLE DI BAWAH)
-// ==========================================
 if (daftar) {
     daftar.addEventListener('click', (e) => {
         if (e.target && e.target.classList.contains('btn-detail')) {
@@ -122,44 +121,34 @@ if (daftar) {
                 if (detailContainer.style.display === 'none') {
                     detailContainer.style.display = 'block';
                     e.target.textContent = 'Tutup Detail';
-                    e.target.style.backgroundColor = '#c0392b'; // Merah saat dibuka
+                    e.target.style.backgroundColor = '#c0392b';
                 } else {
                     detailContainer.style.display = 'none';
                     e.target.textContent = 'Lihat Detail';
-                    e.target.style.backgroundColor = '#f59e0b'; // Oranye semula
+                    e.target.style.backgroundColor = '#f59e0b';
                 }
             }
         }
     });
 }
 
-
-// ==========================================
-// LATIHAN 3: LOCALSTORAGE UNTUK JUMLAH ITEM PER HALAMAN
-// ==========================================
 const limitSelect = document.querySelector('#limit-select');
 const savedLimit = localStorage.getItem('itemsLimit') ?? '5';
 
 if (limitSelect) {
     limitSelect.value = savedLimit;
-
     limitSelect.addEventListener('change', (e) => {
         const selectedLimit = e.target.value;
         localStorage.setItem('itemsLimit', selectedLimit);
         const limitedData = stokBakpao.slice(0, Number(selectedLimit));
         renderItems(limitedData);
     });
-
     const initialData = stokBakpao.slice(0, Number(savedLimit));
     renderItems(initialData);
 } else {
     renderItems(stokBakpao);
 }
 
-
-// ==========================================
-// MODUL 5: WEB STORAGE (PREFERENSI TEMA)
-// ==========================================
 const themeButton = document.querySelector('#theme-button');
 const savedTheme = localStorage.getItem('theme') ?? 'light';
 document.documentElement.dataset.theme = savedTheme;
@@ -168,12 +157,10 @@ if (themeButton) {
     themeButton.addEventListener('click', () => {
         const currentTheme = document.documentElement.dataset.theme;
         const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
-        
         document.documentElement.dataset.theme = nextTheme;
         localStorage.setItem('theme', nextTheme);
     });
 }
-
 
 // ==========================================
 // MODUL 6: FORM VALIDASI & ACCESSIBILITY
@@ -183,7 +170,6 @@ const formStatus = document.querySelector('#form-status');
 
 function validateForm(data) {
   const errors = {};
-  
   const nama = String(data.get('nama') ?? '').trim();
   const menu = String(data.get('menu') ?? '');
   const jumlah = Number(data.get('jumlah'));
@@ -225,7 +211,6 @@ function validateForm(data) {
 }
 
 if (formPesanan) {
-  // Memberikan warna latar belakang soft pada pembungkus form
   const formWrapper = formPesanan.closest('div');
   if (formWrapper) {
     formWrapper.style.backgroundColor = '#fdf6e2'; 
@@ -255,17 +240,96 @@ if (formPesanan) {
       return;
     }
 
-    // Jika valid, tampilkan pesan sukses dengan warna soft estetik (tidak hijau terang)
     formStatus.style.color = '#856404';
-    formStatus.innerHTML = `
-        <strong>Pesanan Berhasil Disimpan!</strong><br>
-        - Nama: ${data.get('nama')}<br>
-        - Menu: ${data.get('menu')}<br>
-        - Jumlah: ${data.get('jumlah')} Pcs<br>
-        - No. WA: ${data.get('telepon')}<br>
-        - Tanggal: ${data.get('tanggal')}
-    `;
+formStatus.textContent = '';
+
+const heading = document.createElement('strong');
+heading.textContent = 'Pesanan Berhasil Disimpan!';
+formStatus.appendChild(heading);
+
+const summaryLines = [
+  `Nama: ${data.get('nama') ?? ''}`,
+  `Menu: ${data.get('menu') ?? ''}`,
+  `Jumlah: ${data.get('jumlah') ?? ''} Pcs`,
+  `No. WA: ${data.get('telepon') ?? ''}`,
+  `Tanggal: ${data.get('tanggal') ?? ''}`,
+];
+
+summaryLines.forEach((line) => {
+  formStatus.appendChild(document.createElement('br'));
+  formStatus.appendChild(document.createTextNode(`- ${line}`));
+});
     
     formPesanan.reset();
   });
 }
+
+// ==========================================
+// MODUL 7: FETCH API, ASYNC/AWAIT, & LATIHAN
+// ==========================================
+const output = document.querySelector('#api-output');
+const message = document.querySelector('#api-message');
+const retryBtn = document.querySelector('#retry-btn');
+const searchMitraInput = document.querySelector('#search-mitra');
+
+let allUsers = [];
+
+async function loadUsers() {
+    if (!message) return;
+    message.textContent = 'Memuat data dari server...';
+    if (retryBtn) retryBtn.style.display = 'none';
+    
+    try {
+        const response = await fetch('https://jsonplaceholder.typicode.com/users');
+        
+        if (!response.ok) {
+            throw new Error(`HTTP Error Status: ${response.status}`);
+        }
+        
+        allUsers = await response.json();
+        renderMitra(allUsers);
+        message.textContent = `Berhasil memuat ${allUsers.length} data mitra.`;
+
+    } catch (error) {
+        console.error('Terjadi kesalahan:', error);
+        message.textContent = 'Gagal memuat data. Periksa koneksi internet Anda.';
+        if (retryBtn) retryBtn.style.display = 'inline-block';
+    }
+}
+
+function renderMitra(users) {
+    if (!output) return;
+    output.replaceChildren();
+    
+    if (users.length === 0) {
+        const li = document.createElement('li');
+        li.textContent = 'Tidak ada data mitra yang ditemukan.';
+        output.append(li);
+        return;
+    }
+
+    users.forEach(user => {
+        const li = document.createElement('li');
+        li.textContent = `${user.name} - ${user.email}`;
+        output.append(li);
+    });
+}
+
+if (retryBtn) {
+    retryBtn.addEventListener('click', () => {
+        loadUsers();
+    });
+}
+
+if (searchMitraInput) {
+    searchMitraInput.addEventListener('input', (e) => {
+        const keyword = e.target.value.toLowerCase();
+        const filteredUsers = allUsers.filter(user => 
+            user.name.toLowerCase().includes(keyword) || 
+            user.email.toLowerCase().includes(keyword)
+        );
+        renderMitra(filteredUsers);
+    });
+}
+
+loadUsers();

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pesan - Bakpao Suka-Suka</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Young+Serif&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="pesan">
+<div id="site-header"></div>
+<main id="main" class="wrap">
+<h1>Minta simpankan bakpao</h1>
+<p class="hint">Pesanan sebelum jam 10.00 WITA. Setelah klik kirim, WhatsApp terbuka dengan pesan yang sudah terisi.</p>
+<form id="form" class="f" novalidate>
+<div><label for="nama">Nama</label><input id="nama" name="nama" required autocomplete="name"><span class="err" id="e-nama"></span></div>
+<div><label for="menu">Menu</label><select id="menu" name="menu" required><option value="">Memuat menu...</option></select><span class="err" id="e-menu"></span></div>
+<div><label for="jumlah">Jumlah (pcs)</label><input id="jumlah" name="jumlah" type="number" min="1" required><span class="err" id="e-jumlah"></span></div>
+<div><label for="telepon">Nomor WhatsApp</label><input id="telepon" name="telepon" type="tel" required placeholder="081234567890" autocomplete="tel"><span class="err" id="e-telepon"></span></div>
+<div><label for="tanggal">Tanggal ambil</label><input id="tanggal" name="tanggal" type="date" required><span class="err" id="e-tanggal"></span></div>
+<div><label for="pembayaran">Pembayaran</label><select id="pembayaran" name="pembayaran" required><option value="QRIS">QRIS</option><option value="Transfer">Transfer</option><option value="Tunai">Tunai saat ambil</option></select><span class="err" id="e-pembayaran"></span></div>
+<div id="info-bayar" class="box"><p>Total bayar: <strong id="total">-</strong></p><p id="cara" class="hint"></p><img id="qris" alt="Kode QRIS" width="220" hidden></div>
+<div id="blok-bukti"><label for="bukti">Foto bukti bayar</label><input id="bukti" name="bukti" type="file" accept="image/jpeg,image/png,image/webp"><span class="hint">JPG, PNG, atau WebP, maksimal 2 MB. Fotonya tersimpan di server bersama pesananmu.</span><img id="preview" alt="Pratinjau bukti bayar" width="160" hidden><span class="err" id="e-bukti"></span></div>
+<button class="btn" type="submit">Kirim lewat WhatsApp</button>
+<p id="status" class="pesan-status" aria-live="polite"></p>
+</form>
+</main>
+<div id="site-footer"></div>
+<script type="module" src="js/pages/pesan.js"></script>
+</body>
+</html>
