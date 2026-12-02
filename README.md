@@ -88,3 +88,20 @@ Struktur basis data pada `database/` (`pemweb_obe.sql`, `pesanan.sql`) menghubun
 1. **Melihat Katalog & Stok:** Buka halaman utama (`index.html` / `menu.html`), lalu gunakan fitur pencarian atau filter kategori/status stok untuk mengecek ketersediaan bakpao[cite: 20].
 2. **Membuat Pesanan:** Pilih produk pada halaman pemesanan (`pesan.html`), isi data pemesan dan jumlah sesuai stok yang tersedia, lalu kirim pesanan[cite: 20, 21].
 3. **Masuk & Mengelola Data (Admin/Petugas):** Masuk melalui halaman login dengan akun sesuai peran (`role`), kelola data produk/stok serta pantau pesanan, lalu lakukan *logout* setelah selesai.
+
+## Pemetaan Fitur ke Konsep Framework (Tanpa Migrasi)
+
+1. **Katalog Produk, Filter Stok & Detail (`index.html`, `menu.html`, `js/pages/menu.js`, `js/ui/kartuProduk.js`, `api/produk.php`)**
+   - **Konsep Framework:** *Component* (kartu produk, tombol filter *Semua / Tersedia / Hampir Habis*, dan panel detail), *State/Props* (data stok dan status detail), serta *Controller / API Resource* (`api/produk.php`).
+   - **Manfaat:** Tampilan kartu, tema *light/dark*, dan panel detail lebih konsisten antar-halaman serta lebih mudah dipecah per komponen UI.
+   - **Trade-off:** Menambah *build step/tooling* dan kompleksitas awal dibanding skrip JS + PHP 8.4 (PDO) yang langsung jalan di Laragon 5 dan *hosting*.
+
+2. **Alur Pemesanan & Pengurangan Stok (`pesan.html`, `js/pages/pesan.js`, `js/services/pesananService.js`, `src/PesananRepository.php`, `api/pesanan.php`)**
+   - **Konsep Framework:** *Route*, *Controller / Form Request Validation* (validasi jumlah pesanan terhadap sisa stok), serta *Model / ORM & Database Transaction* (pencatatan pesanan dan pembaruan stok secara atomik).
+   - **Manfaat:** Validasi input dan transaksi basis data lebih terstruktur, mengurangi risiko stok tidak sinkron saat pesanan masuk bersamaan, serta lebih mudah diuji.
+   - **Trade-off:** Menambah lapisan abstraksi (*ORM/service container*) dengan *overhead* sumber daya lebih tinggi di lingkungan *hosting* sederhana dan *debugging* awal yang lebih berlapis.
+
+3. **Autentikasi, Sesi & Akses Berbasis Role (`config/auth.php`, `api/login.php`, `api/logout.php`, `api/me.php`, `seed_user.php`, `seed_petugas.php`)**
+   - **Konsep Framework:** *Middleware / Guard* (pengecekan sesi aktif dan peran sebelum mengakses *endpoint* terbatas), *Auth Controller*, serta *Model User & Seeder*.
+   - **Manfaat:** Proteksi *route/endpoint* lebih terpusat sehingga meminimalkan lupa cek *role*, serta *seeding* data uji lebih rapi.
+   - **Trade-off:** Konfigurasi *guard/middleware* awal lebih ketat dan bisa terasa berlebih untuk skala UMKM kecil dengan *fallback* lokal cepat di Laragon 5.
