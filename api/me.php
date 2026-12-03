@@ -5,18 +5,23 @@ header('Content-Type: application/json; charset=utf-8');
 require_once dirname(__DIR__) . '/config/database.php';
 require_once dirname(__DIR__) . '/config/auth.php';
 
+function kirimJsonMe(int $kode, array $payload): never
+{
+    http_response_code($kode);
+    echo json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 // Pastikan user sudah login
 requireLogin();
 
 $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method !== 'GET') {
-    http_response_code(405);
-    echo json_encode([
+    kirimJsonMe(405, [
         'status' => 'error',
         'message' => 'Metode HTTP tidak diizinkan. Gunakan GET.'
-    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-    exit;
+    ]);
 }
 
 try {
@@ -28,24 +33,19 @@ try {
     $user = $stmt->fetch();
 
     if (!$user) {
-        http_response_code(404);
-        echo json_encode([
+        kirimJsonMe(404, [
             'status' => 'error',
             'message' => 'User tidak ditemukan'
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-        exit;
+        ]);
     }
 
-    http_response_code(200);
-    echo json_encode([
+    kirimJsonMe(200, [
         'status' => 'success',
         'data' => $user
-    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-
+    ]);
 } catch (Throwable $e) {
-    http_response_code(500);
-    echo json_encode([
+    kirimJsonMe(500, [
         'status' => 'error',
         'message' => 'Terjadi kesalahan internal pada server: ' . $e->getMessage()
-    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+    ]);
 }

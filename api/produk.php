@@ -10,18 +10,49 @@ header('Content-Type: application/json; charset=utf-8');
 require_once dirname(__DIR__) . '/config/database.php';
 require_once dirname(__DIR__) . '/config/auth.php';
 
+function kirimJsonProduk(int $kode, array $payload): never
+{
+    http_response_code($kode);
+    echo json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+function ambilPayloadProduk(string $pesanError): array
+{
+    $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+
+    $nama = trim((string)($input['nama'] ?? ''));
+    $kategori = trim((string)($input['kategori'] ?? ''));
+    $jumlah = filter_var($input['jumlah'] ?? null, FILTER_VALIDATE_INT);
+    $harga = filter_var($input['harga'] ?? null, FILTER_VALIDATE_INT);
+    $kondisi = trim((string)($input['kondisi'] ?? 'Baik'));
+
+    if ($nama === '' || $kategori === '' || $jumlah === false || $jumlah < 0 || $harga === false || $harga < 0) {
+        kirimJsonProduk(400, [
+            'status' => 'error',
+            'message' => $pesanError
+        ]);
+    }
+
+    return [
+        'nama' => $nama,
+        'kategori' => $kategori,
+        'jumlah' => $jumlah,
+        'harga' => $harga,
+        'kondisi' => $kondisi
+    ];
+}
+
 $method = $_SERVER['REQUEST_METHOD'];
 
 // 1. Jika diakses lewat browser (GET tanpa parameter khusus)
 if ($method === 'GET' && !isset($_GET['id']) && !isset($_GET['kategori']) && !isset($_GET['kondisi']) && !isset($_GET['page'])) {
     $accept = $_SERVER['HTTP_ACCEPT'] ?? '';
     if (strpos($accept, 'text/html') !== false) {
-        http_response_code(200);
-        echo json_encode([
+        kirimJsonProduk(200, [
             'status' => 'info',
             'message' => 'Endpoint API SIPENSTOK Produk aktif. Gunakan metode GET untuk mengambil data, POST untuk menambah, PUT/PATCH untuk mengubah, atau DELETE untuk menghapus.'
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-        exit;
+        ]);
     }
 }
 
@@ -31,12 +62,10 @@ try {
         if (isset($_GET['id']) && $_GET['id'] !== '') {
             $id = filter_var($_GET['id'], FILTER_VALIDATE_INT);
             if ($id === false) {
-                http_response_code(400);
-                echo json_encode([
+                kirimJsonProduk(400, [
                     'status' => 'error',
                     'message' => 'ID produk tidak valid'
-                ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-                exit;
+                ]);
             }
 
             $stmt = db()->prepare("SELECT * FROM produk WHERE id = :id");
@@ -44,24 +73,21 @@ try {
             $data = $stmt->fetch();
 
             if (!$data) {
-                http_response_code(404);
-                echo json_encode([
+                kirimJsonProduk(404, [
                     'status' => 'error',
                     'message' => 'Data produk tidak ditemukan'
-                ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-                exit;
+                ]);
             }
 
-            echo json_encode([
+            kirimJsonProduk(200, [
                 'status' => 'success',
                 'data' => $data
-            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-            exit;
+            ]);
         }
 
         $kategori = $_GET['kategori'] ?? null;
         $kondisi = $_GET['kondisi'] ?? null;
-        
+
         // Parameter Pagination Sederhana (Latihan E.1)
         $limit = filter_var($_GET['limit'] ?? 10, FILTER_VALIDATE_INT) ?: 10;
         $page = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT) ?: 1;
@@ -90,67 +116,49 @@ try {
         $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
         $stmt->execute();
-        
+
         $data = $stmt->fetchAll();
 
-        echo json_encode([
+        kirimJsonProduk(200, [
             'status' => 'success',
             'page' => $page,
             'limit' => $limit,
             'total' => count($data),
             'data' => $data
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-        exit;
+        ]);
     }
 
     // 3. BLOK PENANGANAN POST (Tambah Data Baru - Dilindungi Role)
     if ($method === 'POST') {
         requireRole(['admin', 'petugas']);
 
-        $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
-
-        $nama = trim((string)($input['nama'] ?? ''));
-        $kategori = trim((string)($input['kategori'] ?? ''));
-        $jumlah = filter_var($input['jumlah'] ?? null, FILTER_VALIDATE_INT);
-        $harga = filter_var($input['harga'] ?? null, FILTER_VALIDATE_INT);
-        $kondisi = trim((string)($input['kondisi'] ?? 'Baik'));
-
-        if ($nama === '' || $kategori === '' || $jumlah === false || $jumlah < 0 || $harga === false || $harga < 0) {
-            http_response_code(400);
-            echo json_encode([
-                'status' => 'error',
-                'message' => 'Data produk tidak valid (nama, kategori, jumlah, dan harga wajib diisi dengan benar)'
-            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-            exit;
-        }
+        $payload = ambilPayloadProduk('Data produk tidak valid (nama, kategori, jumlah, dan harga wajib diisi dengan benar)');
 
         $stmt = db()->prepare(
             'INSERT INTO produk (nama, kategori, jumlah, harga, kondisi) VALUES (:nama, :kategori, :jumlah, :harga, :kondisi)'
         );
         $stmt->execute([
-            'nama' => $nama,
-            'kategori' => $kategori,
-            'jumlah' => $jumlah,
-            'harga' => $harga,
-            'kondisi' => $kondisi
+            'nama' => $payload['nama'],
+            'kategori' => $payload['kategori'],
+            'jumlah' => $payload['jumlah'],
+            'harga' => $payload['harga'],
+            'kondisi' => $payload['kondisi']
         ]);
 
         $newId = db()->lastInsertId();
 
-        http_response_code(201);
-        echo json_encode([
+        kirimJsonProduk(201, [
             'status' => 'success',
             'message' => 'Data produk berhasil ditambahkan',
             'data' => [
                 'id' => (int)$newId,
-                'nama' => $nama,
-                'kategori' => $kategori,
-                'jumlah' => $jumlah,
-                'harga' => $harga,
-                'kondisi' => $kondisi
+                'nama' => $payload['nama'],
+                'kategori' => $payload['kategori'],
+                'jumlah' => $payload['jumlah'],
+                'harga' => $payload['harga'],
+                'kondisi' => $payload['kondisi']
             ]
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-        exit;
+        ]);
     }
 
     // 4. BLOK PENANGANAN PUT / PATCH (Update Data Berdasarkan ID - Dilindungi Role)
@@ -159,40 +167,21 @@ try {
 
         $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
         if ($id === false || $id <= 0) {
-            http_response_code(400);
-            echo json_encode([
+            kirimJsonProduk(400, [
                 'status' => 'error',
                 'message' => 'ID produk untuk update tidak valid'
-            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-            exit;
+            ]);
         }
 
-        $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
-
-        $nama = trim((string)($input['nama'] ?? ''));
-        $kategori = trim((string)($input['kategori'] ?? ''));
-        $jumlah = filter_var($input['jumlah'] ?? null, FILTER_VALIDATE_INT);
-        $harga = filter_var($input['harga'] ?? null, FILTER_VALIDATE_INT);
-        $kondisi = trim((string)($input['kondisi'] ?? 'Baik'));
-
-        if ($nama === '' || $kategori === '' || $jumlah === false || $jumlah < 0 || $harga === false || $harga < 0) {
-            http_response_code(400);
-            echo json_encode([
-                'status' => 'error',
-                'message' => 'Data update tidak valid (nama, kategori, jumlah, dan harga wajib diisi dengan benar)'
-            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-            exit;
-        }
+        $payload = ambilPayloadProduk('Data update tidak valid (nama, kategori, jumlah, dan harga wajib diisi dengan benar)');
 
         $cekStmt = db()->prepare("SELECT id FROM produk WHERE id = :id");
         $cekStmt->execute(['id' => $id]);
         if (!$cekStmt->fetch()) {
-            http_response_code(404);
-            echo json_encode([
+            kirimJsonProduk(404, [
                 'status' => 'error',
                 'message' => 'Data produk yang akan di-update tidak ditemukan'
-            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-            exit;
+            ]);
         }
 
         $stmt = db()->prepare(
@@ -200,27 +189,25 @@ try {
         );
         $stmt->execute([
             'id' => $id,
-            'nama' => $nama,
-            'kategori' => $kategori,
-            'jumlah' => $jumlah,
-            'harga' => $harga,
-            'kondisi' => $kondisi
+            'nama' => $payload['nama'],
+            'kategori' => $payload['kategori'],
+            'jumlah' => $payload['jumlah'],
+            'harga' => $payload['harga'],
+            'kondisi' => $payload['kondisi']
         ]);
 
-        http_response_code(200);
-        echo json_encode([
+        kirimJsonProduk(200, [
             'status' => 'success',
             'message' => 'Data produk berhasil diperbarui',
             'data' => [
                 'id' => $id,
-                'nama' => $nama,
-                'kategori' => $kategori,
-                'jumlah' => $jumlah,
-                'harga' => $harga,
-                'kondisi' => $kondisi
+                'nama' => $payload['nama'],
+                'kategori' => $payload['kategori'],
+                'jumlah' => $payload['jumlah'],
+                'harga' => $payload['harga'],
+                'kondisi' => $payload['kondisi']
             ]
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-        exit;
+        ]);
     }
 
     // 5. BLOK PENANGANAN DELETE (Hapus Data Berdasarkan ID - Dilindungi Role)
@@ -229,49 +216,40 @@ try {
 
         $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
         if ($id === false || $id <= 0) {
-            http_response_code(400);
-            echo json_encode([
+            kirimJsonProduk(400, [
                 'status' => 'error',
                 'message' => 'ID produk untuk delete tidak valid'
-            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-            exit;
+            ]);
         }
 
         $cekStmt = db()->prepare("SELECT id FROM produk WHERE id = :id");
         $cekStmt->execute(['id' => $id]);
         if (!$cekStmt->fetch()) {
-            http_response_code(404);
-            echo json_encode([
+            kirimJsonProduk(404, [
                 'status' => 'error',
                 'message' => 'Data produk yang akan dihapus tidak ditemukan'
-            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-            exit;
+            ]);
         }
 
         $stmt = db()->prepare('DELETE FROM produk WHERE id = :id');
         $stmt->execute(['id' => $id]);
 
-        http_response_code(200);
-        echo json_encode([
+        kirimJsonProduk(200, [
             'status' => 'success',
             'message' => 'Data produk berhasil dihapus'
-        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-        exit;
+        ]);
     }
 
     // Jika method selain GET, POST, PUT, PATCH, DELETE
-    http_response_code(405);
-    echo json_encode([
+    kirimJsonProduk(405, [
         'status' => 'error',
         'message' => 'Metode HTTP tidak diizinkan.'
-    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-
+    ]);
 } catch (Throwable $e) {
     // Penanganan error 500 generik yang aman (tidak membocorkan detail error ke client)
     error_log('[SIPENSTOK API ERROR] ' . $e->getMessage());
-    http_response_code(500);
-    echo json_encode([
+    kirimJsonProduk(500, [
         'status' => 'error',
         'message' => 'Terjadi kesalahan internal pada server.'
-    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+    ]);
 }
